@@ -131,21 +131,95 @@
   }
 
   // Простой Markdown-предпросмотр для текущей версии MVP.
-  function renderMarkdown(markdown) {
-    let html = escapeHtml(markdown);
+function renderMarkdown(markdown) {
+  const lines = escapeHtml(markdown).split('\n');
+  const result = [];
 
-    html = html.replace(/^### (.*)$/gm, '<h3>$1</h3>')
-      .replace(/^## (.*)$/gm, '<h2>$1</h2>')
-      .replace(/^# (.*)$/gm, '<h1>$1</h1>')
+  let listType = null;
+  let listItems = [];
+  let paragraphLines = [];
+
+  function formatInline(text) {
+    return text
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.+?)\*/g, '<em>$1</em>')
-      .replace(/^\s*[-*] (.*)$/gm, '<li>$1</li>')
-      .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
-      .replace(/\n{2,}/g, '</p><p>')
-      .replace(/\n/g, '<br>');
-
-    return `<p>${html}</p>`;
+      .replace(/\*(.+?)\*/g, '<em>$1</em>');
   }
+
+  function closeParagraph() {
+    if (paragraphLines.length === 0) return;
+
+    result.push(`<p>${paragraphLines.join('<br>')}</p>`);
+    paragraphLines = [];
+  }
+
+  function closeList() {
+    if (!listType) return;
+
+    const tag = listType === 'ordered' ? 'ol' : 'ul';
+
+    result.push(
+      `<${tag}>${listItems.map(item => `<li>${item}</li>`).join('')}</${tag}>`
+    );
+
+    listType = null;
+    listItems = [];
+  }
+
+  for (const line of lines) {
+    const orderedMatch = line.match(/^\s*\d+\.\s+(.+)$/);
+    const unorderedMatch = line.match(/^\s*[-*]\s+(.+)$/);
+
+    if (orderedMatch) {
+      closeParagraph();
+
+      if (listType !== 'ordered') {
+        closeList();
+        listType = 'ordered';
+      }
+
+      listItems.push(formatInline(orderedMatch[1]));
+      continue;
+    }
+
+    if (unorderedMatch) {
+      closeParagraph();
+
+      if (listType !== 'unordered') {
+        closeList();
+        listType = 'unordered';
+      }
+
+      listItems.push(formatInline(unorderedMatch[1]));
+      continue;
+    }
+
+    closeList();
+
+    if (line.trim() === '') {
+      closeParagraph();
+      continue;
+    }
+
+    const headingMatch = line.match(/^(#{1,3})\s+(.+)$/);
+
+    if (headingMatch) {
+      closeParagraph();
+
+      const level = headingMatch[1].length;
+      const content = formatInline(headingMatch[2]);
+
+      result.push(`<h${level}>${content}</h${level}>`);
+      continue;
+    }
+
+    paragraphLines.push(formatInline(line));
+  }
+
+  closeParagraph();
+  closeList();
+
+  return result.join('');
+}
 
   function updatePreview() {
     preview.innerHTML = renderMarkdown(editor.value);
@@ -466,9 +540,6 @@
       list.append(row);
     });
   }
-
-  // Экспорт PDF подключим отдельным коммитом после согласования
-  // backend-маршрута с Ксенией.
   document.getElementById('download-pdf').addEventListener('click', () => {
     alert(
       'Экспорт PDF пока не подключён. Мы добавим его отдельным этапом.'
