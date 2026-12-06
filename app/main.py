@@ -38,6 +38,19 @@ def index(request: Request):
         request, "index.html", {"documents": storage.list_all(), "last": None}
     )
 
+@app.get("/login", response_class=HTMLResponse)
+def login_page(request: Request):
+    return templates.TemplateResponse(
+        request, "login.html", {}
+    )
+
+
+@app.get("/register", response_class=HTMLResponse)
+def register_page(request: Request):
+    return templates.TemplateResponse(
+        request, "register.html", {}
+    )
+
 
 @app.post("/upload", response_class=HTMLResponse)
 async def upload(request: Request, file: UploadFile = File(...)):
