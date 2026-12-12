@@ -103,3 +103,14 @@ def api_summarize_text(body: TextIn):
     summary = summarize_or_error(body.text, body.length, body.structure)
     storage.save("Текст из запроса", summary)
     return {"title": "Вставленный текст", "summary": summary}
+ 
+ 
+@app.post("/api/headings")
+async def api_headings(file: UploadFile = File(...)):
+    """Заголовки документа: для проверки по эталонному списку."""
+    data = await file.read()
+    try:
+        headings = extract.extract_headings(file.filename, data)
+    except extract.ExtractError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    return {"filename": file.filename, "headings": headings}
