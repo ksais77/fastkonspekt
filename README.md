@@ -67,13 +67,13 @@ tests/        сценарии тестирования
 ```
 
 ## Запуск
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
 
-Открыть: http://127.0.0.1:8000
+1. Установить Docker Desktop и Ollama, выполнить `ollama pull gemma3:4b`.
+2. Запустить Ollama и Docker Desktop.
+3. В папке проекта выполнить `docker compose up --build`.
+4. Открыть http://localhost:8000.
 
+Настройки (модель, адрес Ollama) меняются через файл `.env`: скопируйте `.env.example` и отредактируйте.
 
 ## Модель
 Нужна Ollama и модель gemma3:4b: ollama pull gemma3:4b
