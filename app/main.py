@@ -108,7 +108,7 @@ def model_check():
  
  
 @app.post("/api/summarize")
-async def api_summarize(file: UploadFile = File(...), length: str = "short", structure: str = "theses"):
+async def api_summarize(file: UploadFile = File(...), length: str = Form("short"), structure: str = Form("theses")):
     """Тот же путь, но ответ в JSON. Это и есть договорённость между фронтом и бэком."""
     data = file.file.read()
     text = extract_or_error(file.filename, data)
