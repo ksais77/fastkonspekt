@@ -12,7 +12,7 @@ MODEL = os.getenv("OLLAMA_MODEL", "gemma3:4b")
 TIMEOUT = 300 # секунд, запас на длинные документы
 # Окно контекста: 32768 токенов хватает на 20 страниц и помещается в видеопамять (проверено на gemma3:4b).
 NUM_CTX = int(os.getenv("OLLAMA_NUM_CTX", "32768"))
-MAX_INPUT_CHARS = 60000 # примерно 20 страниц с запасом
+from app.limits import MAX_TEXT_CHARS as MAX_INPUT_CHARS  # общий лимит, см. limits.py
  
 SYSTEM_PROMPT = (
     "Ты составляешь конспекты документов на русском языке. "
@@ -140,4 +140,3 @@ def summarize(
     # ~3 токена на русское слово + запас; верхняя граница по времени.
     answer = ask_model(text, system=system, max_tokens=words * 3 + 100)
     return _clean_output(answer)
- 
