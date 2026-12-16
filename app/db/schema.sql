@@ -32,7 +32,7 @@ CREATE TABLE users (
 
 CREATE TABLE documents (
     id                SERIAL PRIMARY KEY,
-    user_id           INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_id           INT REFERENCES users(id) ON DELETE CASCADE,
     original_filename VARCHAR(255),
     file_format       VARCHAR(10),
     file_path         VARCHAR(500),
@@ -42,7 +42,7 @@ CREATE TABLE documents (
 
 CREATE TABLE summaries (
     id            SERIAL PRIMARY KEY,
-    user_id       INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_id       INT REFERENCES users(id) ON DELETE CASCADE,
     document_id   INT REFERENCES documents(id) ON DELETE SET NULL,
     type_id       INT NOT NULL REFERENCES summary_types(id),
     structure_id  INT NOT NULL REFERENCES summary_structures(id),
