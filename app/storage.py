@@ -10,7 +10,7 @@ def save(filename: str, summary: str) -> dict:
                 VALUES (%s, %s, %s, %s)
                 RETURNING id, original_filename, created_at
                 """,
-                (filename, None, None, 2),
+                (filename, None, None, None),
             )
             document = cur.fetchone()
 
@@ -20,7 +20,7 @@ def save(filename: str, summary: str) -> dict:
                 VALUES (%s, %s, %s, %s, %s, %s)
                 RETURNING id, created_at
                 """,
-                (2, document[0], 1, 1, filename, summary),
+                (None, document[0], 1, 1, filename, summary),
             )
             result = cur.fetchone()
 
