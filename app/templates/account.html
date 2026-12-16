@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой аккаунт — FastКонспект</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/static/css/style.css?v=4">
+</head>
+<body class="auth-page">
+
+    <main class="auth-container">
+
+        <a class="brand auth-brand" href="/">
+            <span class="brand-mark">f</span>
+            <span>fast<span class="brand-light">конспект</span></span>
+        </a>
+
+        <section class="auth-card account">
+            <span class="auth-eyebrow">МОЙ АККАУНТ</span>
+            <h1>{{ user.name }}</h1>
+            <h2>Последние конспекты</h2>
+            {% if error %}<p role="alert">{{ error }}</p>
+            {% elif recent %}
+              {% for item in recent %}
+                <a class="recent" href="/?note={{ item.id }}"><strong>{{ item.title }}</strong><small>{{ item.date }}</small></a>
+              {% endfor %}
+            {% else %}
+              <p class="auth-description">Здесь появятся твои сохранённые конспекты.</p>
+            {% endif %}
+            <a class="auth-back" href="/#library">Все конспекты →</a>
+            <form method="post" action="/logout">
+              <button class="auth-submit" type="submit">Выйти из аккаунта</button>
+            </form>
+        </section>
+        <a href="/" class="auth-back">← На главную</a>
+    </main>
+</body>
+</html>

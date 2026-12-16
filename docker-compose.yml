@@ -7,7 +7,9 @@ services:
       USE_OLLAMA: ${USE_OLLAMA:-1}
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma3:4b}
-      DATABASE_URL: postgresql://fastkonspekt:fastkonspekt@db:5432/fastkonspekt
+      DATABASE_URL: ${DATABASE_URL:-postgresql://fastkonspekt:fastkonspekt@db:5432/fastkonspekt}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -21,7 +23,7 @@ services:
       POSTGRES_PASSWORD: fastkonspekt
       POSTGRES_DB: fastkonspekt
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
       - ./app/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
