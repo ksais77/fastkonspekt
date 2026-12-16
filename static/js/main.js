@@ -18,6 +18,13 @@
   let selectedFile = null;
   let currentView = 'edit';
   let savedSummaries = [];
+  let active = {id:null, length:'short', structure:'theses'};
+  const indicator = document.getElementById('save-indicator');
+  const saveButton = document.getElementById('save-copy');
+  const uid = document.body.dataset.user;
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload();
+  });
 
   const generateButton = document.getElementById('generate-button');
   const generateButtonText = generateButton.querySelector('span:first-child');
@@ -414,6 +421,7 @@ function renderMarkdown(markdown) {
 
       const title = data.title.replace(/\.(pdf|docx|txt)$/i, '');
 
+      active = {id:null, length, structure};
       editor.value = `# ${title}\n\n${data.summary}`;
 
       emptyState.hidden = true;
@@ -446,36 +454,51 @@ function renderMarkdown(markdown) {
     }
   });
 
-  function saveCurrentSummary() {
-    const title = editor.value
-      .split('\n')
-      .find(line => line.startsWith('# '))
-      ?.replace(/^# /, '') || 'Новый конспект';
-
-    const item = {
-      id: Date.now(),
-      title,
-      content: editor.value,
-      date: new Date().toLocaleDateString('ru-RU')
-    };
-
-    savedSummaries.unshift(item);
-
-    renderLibrary();
-
-    document.getElementById('save-indicator').textContent =
-      'Сохранено в демонстрационной библиотеке';
+  async function libraryRequest(path = '', options = {}) {
+    const response = await fetch('/api/summaries' + path, {
+      ...options, headers: {'Content-Type':'application/json', 'X-Account':uid}
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || 'Ошибка библиотеки');
+    return data;
   }
 
-  document.getElementById('save-summary').addEventListener(
-    'click',
-    saveCurrentSummary
-  );
+  saveButton.addEventListener('click', async () => {
+    if (!uid) {
+      sessionStorage.setItem('pendingNote', JSON.stringify({...active, content:editor.value}));
+      location.assign('/login');
+      return;
+    }
+    const content = editor.value;
+    const title = content.split('\n').find(line => line.trim())?.replace(/^#\s+/, '') || 'Новый конспект';
+    const current = active;
+    saveButton.disabled = true;
+    try {
+      const row = await libraryRequest('', {
+        method:'POST', body:JSON.stringify({...current, title, content})
+      });
+      current.id = row.id;
+      savedSummaries = [{...current, ...row, content}, ...savedSummaries.filter(n => n.id !== row.id)];
+      renderLibrary();
+      if (current === active && content === editor.value) indicator.textContent = 'Сохранено в библиотеке';
+    } catch (error) {
+      indicator.textContent = error.message;
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
 
-  document.getElementById('save-copy').addEventListener(
-    'click',
-    saveCurrentSummary
-  );
+  function openNote(item) {
+    active = {id:item.id, length:item.length, structure:item.structure};
+    editor.value = item.content;
+    emptyState.hidden = true;
+    editorArea.hidden = false;
+    resultActions.hidden = false;
+    setResultStatus(item.id ? 'Сохранённый конспект' : 'Конспект готов');
+    setView('edit');
+    indicator.textContent = item.id ? 'Открыта сохранённая версия' : 'Нажми «Сохранить конспект», чтобы добавить его в библиотеку';
+    editor.scrollIntoView({block:'center'});
+  }
 
   function renderLibrary() {
     const list = document.getElementById('library-list');
@@ -505,30 +528,25 @@ function renderMarkdown(markdown) {
       open.type = 'button';
       open.textContent = 'Открыть';
 
-      open.addEventListener('click', () => {
-        editor.value = item.content;
-
-        emptyState.hidden = true;
-        editorArea.hidden = false;
-        resultActions.hidden = false;
-
-        setResultStatus('Сохранённый конспект');
-        setView('edit');
-
-        document.getElementById('save-indicator').textContent =
-          'Открыта сохранённая версия';
-
-        document.getElementById('create').scrollIntoView({
-          behavior: 'smooth'
-        });
-      });
+      open.addEventListener('click', () => openNote(item));
 
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'delete-item';
       remove.textContent = 'Удалить';
 
-      remove.addEventListener('click', () => {
+      remove.addEventListener('click', async () => {
+        if (!confirm('Удалить конспект из библиотеки?')) return;
+        try {
+          await libraryRequest('/' + item.id, {method:'DELETE'});
+        } catch (error) {
+          alert(error.message);
+          return;
+        }
+        if (active.id === item.id) {
+          active.id = null;
+          indicator.textContent = 'Удалено из библиотеки';
+        }
         savedSummaries = savedSummaries.filter(
           saved => saved.id !== item.id
         );
@@ -540,9 +558,48 @@ function renderMarkdown(markdown) {
       list.append(row);
     });
   }
-  document.getElementById('download-pdf').addEventListener('click', () => {
-    alert(
-      'Экспорт PDF пока не подключён. Мы добавим его отдельным этапом.'
-    );
+  const initial = JSON.parse(document.getElementById('initial').textContent);
+  if (initial) openNote({...active, content:initial});
+  if (uid) {
+    saveButton.disabled = true;
+    libraryRequest().then(items => {
+      savedSummaries = items;
+      renderLibrary();
+      const id = Number(new URLSearchParams(location.search).get('note'));
+      const item = items.find(n => n.id === id);
+      if (item) openNote(item);
+      else if (location.hash === '#library') document.getElementById('library').scrollIntoView();
+      else if (!initial && sessionStorage.getItem('pendingNote')) {
+        openNote(JSON.parse(sessionStorage.getItem('pendingNote')));
+        sessionStorage.removeItem('pendingNote');
+      }
+    }).catch(error => {
+      document.getElementById('library-empty').textContent = error.message;
+    }).finally(() => { saveButton.disabled = false; });
+  }
+document.getElementById('download-pdf').addEventListener('click', () => {
+    if (!editor.value.trim()) {
+      indicator.textContent = 'Конспект пустой, экспортировать нечего';
+      return;
+    }
+
+    let area = document.getElementById('print-area');
+    if (!area) {
+      area = document.createElement('article');
+      area.id = 'print-area';
+      document.body.append(area);
+    }
+    area.innerHTML = renderMarkdown(editor.value);
+
+    // Название вкладки браузер предлагает как имя PDF-файла
+    const oldTitle = document.title;
+    const firstLine = editor.value.split('\n').find(line => line.trim()) || 'Конспект';
+    document.title = firstLine.replace(/^#+\s*/, '').replace(/[\\/:*?»<>|]/g, '').trim() || 'Конспект';
+
+    window.addEventListener('afterprint', () => {
+      document.title = oldTitle;
+    }, { once: true });
+
+    window.print();
   });
 })();

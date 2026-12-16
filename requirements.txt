@@ -6,3 +6,5 @@ httpx
 pymupdf
 python-docx
 psycopg[binary]
+itsdangerous
+bcrypt>=5,<6

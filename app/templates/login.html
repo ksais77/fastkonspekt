@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/static/css/style.css?v=3">
+    <link rel="stylesheet" href="/static/css/style.css?v=4">
 </head>
 <body class="auth-page">
 
@@ -32,6 +32,10 @@
                 Войди в аккаунт, чтобы продолжить работу со своими конспектами.
             </p>
 
+            {% if error %}
+  <p class="form-message" role="alert">{{ error }}</p>
+{% endif %}
+
             <form class="auth-form" method="post" action="/login">
 
                 <div class="auth-field">
@@ -39,7 +43,7 @@
                     <input
                         type="email"
                         id="email"
-                        name="email"
+                        name="email" maxlength="255" value="{{ email }}"
                         placeholder="example@mail.com"
                         autocomplete="email"
                         required

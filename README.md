@@ -70,7 +70,7 @@ tests/        сценарии тестирования
 
 1. Установить Docker Desktop и Ollama, выполнить `ollama pull gemma3:4b`.
 2. Запустить Ollama и Docker Desktop.
-3. В папке проекта выполнить `docker compose up --build`.
+3. В исходной папке Compose с существующим контейнером выполнить `docker compose start db`, затем `docker compose up -d --no-deps --build app`. Проверить подключение командой `docker compose exec app python -m app.db.database`.
 4. Открыть http://localhost:8000.
 
 Настройки (модель, адрес Ollama) меняются через файл `.env`: скопируйте `.env.example` и отредактируйте.
@@ -94,3 +94,18 @@ tests/        сценарии тестирования
 ## Статус
 
 В разработке: проектирование, настройка репозитория.
+
+## Существующая PostgreSQL
+
+Локально установите зависимости командой `python -m pip install -r requirements.txt`.
+Порт 5433 соответствует пробросу из Docker Compose. Внутри Compose используется db:5432.
+Для другого адреса задайте переменную окружения DATABASE_URL. Для внешней базы запускайте только app с --no-deps.
+Не запускайте schema.sql повторно. Команда `python -m app.db.database` проверяет соединение и таблицы без записи.
+Запуск сайта — `python -m uvicorn app.main:app`.
+
+При первом входе или регистрации приложение добавляет users.name VARCHAR(100), если столбца ещё нет.
+Если приложению недоступно изменение схемы, владелец таблицы может заранее выполнить
+`ALTER TABLE users ADD COLUMN IF NOT EXISTS name VARCHAR(100);`.
+Для сохранения сессий при перезапуске задайте постоянный случайный SESSION_SECRET.
+При работе по HTTPS установите COOKIE_SECURE=1. Сессия действует семь дней с последнего запроса.
+Прежние записи без владельца остаются без изменений.

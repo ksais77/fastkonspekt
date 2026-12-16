@@ -9,10 +9,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
-  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
-  <script defer src="{{ url_for('static', path='js/main.js') }}"></script>
+
+  <script defer src="{{ url_for('static', path='js/main.js') }}?v=4"></script>
 </head>
-<body>
+<body data-user="{{ user.id if user else '' }}">
+  <script type="application/json" id="initial">{{ initial|default('')|tojson }}</script>
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="/" aria-label="FastКонспект — главная">
@@ -32,14 +33,14 @@
           <strong>Нужна помощь?</strong>
           <p>Загрузи документ, выбери параметры — и получи готовый конспект.</p>
         </div>
-        <div class="profile">
-          <div class="avatar">Д</div>
+        <a class="profile" href="/account" aria-label="Мой аккаунт">
+          <div class="avatar">{{ user.name[0]|upper if user else 'Я' }}</div>
           <div class="profile-info">
-            <strong>Мой профиль</strong>
-            <span>Личный кабинет</span>
+            <strong>Мой аккаунт</strong>
+            <span>{{ user.name if user else 'Вход и регистрация' }}</span>
           </div>
-          <span class="profile-dots">•••</span>
-        </div>
+          <span class="profile-dots">→</span>
+        </a>
       </div>
     </aside>
 
@@ -49,9 +50,16 @@
        <div class="topbar-right">
   <span class="status-dot"></span>
   <span class="topbar-status">Сервис готов к работе</span>
-  <a href="/login" class="auth-nav-link">Войти</a>
-  <a href="/register" class="auth-nav-link">Регистрация</a>
-  <div class="top-avatar">Д</div>
+
+  {% if user %}
+    <a class="auth-nav-link" href="/account">{{ user.name }}</a>
+    <form method="post" action="/logout" style="display:inline">
+      <button type="submit" class="auth-nav-link">Выйти</button>
+    </form>
+  {% else %}
+    <a href="/login" class="auth-nav-link">Войти</a>
+    <a href="/register" class="auth-nav-link">Регистрация</a>
+  {% endif %}
 </div>
       </header>
 
@@ -146,7 +154,7 @@
               <legend>Структура</legend>
               <div class="choice-grid two">
                 <label class="choice-card structure-choice">
-                  <input type="radio" name="structure" value=" тезисы" checked>
+                  <input type="radio" name="structure" value="theses" checked>
                   <span class="structure-symbol">☷</span>
                   <span><strong>Список тезисов</strong><small>Ключевые мысли по пунктам</small></span>
                 </label>
@@ -202,7 +210,6 @@
               <article id="summary-preview" class="summary-preview markdown-body" hidden></article>
               <div class="editor-footer">
                 <span id="save-indicator">Изменения ещё не сохранены</span>
-                <button type="button" class="text-button" id="save-summary">Сохранить изменения</button>
               </div>
             </div>
 
@@ -223,7 +230,7 @@
           </div>
           <div class="library-empty" id="library-empty">
             <span class="library-empty-icon">▤</span>
-            <span>Сохранённые конспекты появятся здесь.</span>
+            <span>{% if user %}Сохранённые конспекты появятся здесь.{% else %}<a href="/login">Войди</a> или <a href="/register">зарегистрируйся</a>, чтобы сохранять конспекты.{% endif %}</span>
           </div>
           <div class="library-list" id="library-list"></div>
         </section>
